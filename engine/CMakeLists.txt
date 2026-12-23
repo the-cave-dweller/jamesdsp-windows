@@ -19,7 +19,7 @@ else()
 endif()
 target_link_libraries(jamesdsp PUBLIC Threads::Threads)
 
-add_library(jdsp_engine STATIC src/Engine.cpp src/ParametricEq.cpp src/Settings.cpp)
+add_library(jdsp_engine STATIC src/DriftBuffer.cpp src/Engine.cpp src/ParametricEq.cpp src/Settings.cpp)
 target_include_directories(jdsp_engine PUBLIC src)
 target_link_libraries(jdsp_engine PUBLIC jamesdsp)
 if(MSVC)
@@ -31,3 +31,7 @@ endif()
 
 add_executable(engine_test tests/engine_test.cpp)
 target_link_libraries(engine_test PRIVATE jdsp_engine)
+
+add_executable(drift_test tests/drift_test.cpp)
+target_compile_definitions(drift_test PRIVATE _USE_MATH_DEFINES)
+target_link_libraries(drift_test PRIVATE jdsp_engine)
