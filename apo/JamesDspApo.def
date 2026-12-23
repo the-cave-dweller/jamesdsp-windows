@@ -1,0 +1,4 @@
+LIBRARY JamesDspApo
+EXPORTS
+    DllGetClassObject PRIVATE
+    DllCanUnloadNow   PRIVATE

@@ -1,1 +1,10 @@
-# filled in later
+add_library(JamesDspApo SHARED JamesDspApo.cpp JamesDspApo.def ../common/Shared.cpp)
+target_include_directories(JamesDspApo PRIVATE ../common)
+target_compile_definitions(JamesDspApo PRIVATE UNICODE _UNICODE)
+target_compile_options(JamesDspApo PRIVATE /W3)
+target_link_libraries(JamesDspApo PRIVATE jdsp_engine ole32 oleaut32 uuid ksuser advapi32 shell32 propsys)
+
+add_executable(apo_test tests/apo_test.cpp ../common/Shared.cpp)
+target_include_directories(apo_test PRIVATE ../common)
+target_compile_definitions(apo_test PRIVATE UNICODE _UNICODE)
+target_link_libraries(apo_test PRIVATE jdsp_engine ole32 oleaut32 uuid ksuser advapi32 shell32)
