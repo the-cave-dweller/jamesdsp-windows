@@ -45,6 +45,8 @@ en.EffectNotRemoved=The effect could not be removed from the outputs (error %1).
 es.EffectNotRemoved=No se pudo quitar el efecto de las salidas (error %1). No se cambió nada.
 en.RemovingEffect=JamesDSP has its effect in some output. Windows will ask for permission to take it out.
 es.RemovingEffect=JamesDSP tiene su efecto en alguna salida. Windows va a pedir permiso para quitarlo.
+en.StillOpen=JamesDSP is still open. Close it from its icon next to the clock (Quit) and try again.
+es.StillOpen=JamesDSP sigue abierto. Ciérralo desde su icono junto al reloj (Salir) y vuelve a intentarlo.
 en.SettingsStay=Your settings stay in %1 and %2.
 es.SettingsStay=Tus ajustes siguen en %1 y %2.
 
@@ -74,18 +76,47 @@ Type: filesandordirs; Name: "{app}"
 Type: filesandordirs; Name: "{localappdata}\JamesDSP"
 
 [Code]
-procedure QuitProgram();
+// A program that runs cannot be opened for writing.
+function ProgramOpen(): Boolean;
 var
-  Code: Integer;
+  Name: String;
+  Stream: TFileStream;
+begin
+  Result := False;
+  Name := ExpandConstant('{app}\JamesDSP.exe');
+  if not FileExists(Name) then
+    Exit;
+  try
+    Stream := TFileStream.Create(Name, fmOpenReadWrite or fmShareExclusive);
+    Stream.Free;
+  except
+    Result := True;
+  end;
+end;
+
+// Asks the program to leave, so that it gives the default output back.
+// False when it is still there: nothing may be changed then, or the folder
+// would be left with half of the files.
+function QuitProgram(): Boolean;
+var
+  Code, Tries: Integer;
 begin
   if FileExists(ExpandConstant('{app}\JamesDSP.exe')) then
     Exec(ExpandConstant('{app}\JamesDSP.exe'), '--quit', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  for Tries := 1 to 20 do
+  begin
+    if not ProgramOpen() then
+      Break;
+    Sleep(250);
+  end;
+  Result := not ProgramOpen();
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
-  QuitProgram();
   Result := '';
+  if not QuitProgram() then
+    Result := CustomMessage('StillOpen');
 end;
 
 // The effect lives in the audio service: it has to leave the outputs before
@@ -95,7 +126,12 @@ var
   Code: Integer;
 begin
   Result := True;
-  QuitProgram();
+  if not QuitProgram() then
+  begin
+    MsgBox(CustomMessage('StillOpen'), mbError, MB_OK);
+    Result := False;
+    Exit;
+  end;
   if RegKeyExists(HKLM, 'SOFTWARE\JamesDSP') then
   begin
     if not UninstallSilent() then
