@@ -4493,6 +4493,21 @@ redirect(expf)
 redirect(roundf)
 redirect(floorf)
 redirect(ceilf)
+// JamesDSP for Windows: a host that runs scripts written by other users (the
+// audio service) turns off the functions that reach the disk.
+static int nseel_host_functions = 1;
+void NSEEL_set_host_functions(int allowed) { nseel_host_functions = allowed; }
+static int nseel_host_function_allowed(const char *name)
+{
+	static const char *const host[] = { "base64_encodeF2F", "base64_decodeF2F", "decodeFLACFromFile", "decodeWavFromFile",
+		"writeWavToFile", "ls", "cd", "evalFile" };
+	if (nseel_host_functions)
+		return 1;
+	for (size_t i = 0; i < sizeof(host) / sizeof(host[0]); i++)
+		if (!strcmp(host[i], name))
+			return 0;
+	return 1;
+}
 static functionType fnTable1[] = {
   {"sin",    nseel_asm_1pdd,nseel_asm_1pdd_end, 1 | NSEEL_NPARAMS_FLAG_CONST | BIF_RETURNSONSTACK | BIF_LASTPARMONSTACK | BIF_WONTMAKEDENORMAL, {(void**)&redirect_sinf} },
   {"cos",    nseel_asm_1pdd,nseel_asm_1pdd_end, 1 | NSEEL_NPARAMS_FLAG_CONST | BIF_RETURNSONSTACK | BIF_LASTPARMONSTACK | BIF_CLEARDENORMAL, {(void**)&redirect_cosf} },
@@ -5048,7 +5063,7 @@ opcodeRec *nseel_resolve_named_symbol(compileContext *ctx, opcodeRec *rec, int32
 		if (i >= (int32_t)(sizeof(fnTable1) / sizeof(fnTable1[0])))
 			break;
 		functionType *f = fnTable1 + i;
-		if (!strcmp(f->name, sname))
+		if (!strcmp(f->name, sname) && nseel_host_function_allowed(sname))
 		{
 			const int32_t pc_needed = (f->nParams&FUNCTIONTYPE_PARAMETERCOUNTMASK);
 			if ((f->nParams&BIF_TAKES_VARPARM_EX) == BIF_TAKES_VARPARM ? (parmcnt >= pc_needed) : (parmcnt == pc_needed))
@@ -8091,7 +8106,7 @@ opcodeRec *nseel_createFunctionByName(compileContext *ctx, const char *name, int
 		if (i >= (int32_t)(sizeof(fnTable1) / sizeof(fnTable1[0])))
 			break;
 		functionType *f = fnTable1 + i;
-		if ((f->nParams&FUNCTIONTYPE_PARAMETERCOUNTMASK) == np && !strcmp(f->name, name))
+		if ((f->nParams&FUNCTIONTYPE_PARAMETERCOUNTMASK) == np && !strcmp(f->name, name) && nseel_host_function_allowed(name))
 		{
 			opcodeRec *o = newOpCode(ctx, NULL, np == 3 ? OPCODETYPE_FUNC3 : np == 2 ? OPCODETYPE_FUNC2 : OPCODETYPE_FUNC1);
 			if (o)

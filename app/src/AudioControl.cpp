@@ -126,9 +126,10 @@ void AudioControl::release()
     if (previousDefault_.empty())
         return;
     // Only if nobody chose another output in the meantime.
-    if (devices_.defaultOutput() == choices_.source || choices_.source.empty())
+    if (devices_.defaultOutput() == switchedTo_)
         devices_.setDefaultOutput(previousDefault_);
     previousDefault_.clear();
+    switchedTo_.clear();
     if (rememberDefault)
         rememberDefault(L"");
 }
@@ -156,15 +157,32 @@ void AudioControl::update()
         std::lock_guard<std::mutex> g(captureLock_);
         capture_ = std::move(fresh);
     }
-    if (choices_.switchDefault && !choices_.source.empty() && !source->isDefault && previousDefault_.empty()) {
-        std::wstring now = devices_.defaultOutput();
-        if (!now.empty() && SUCCEEDED(devices_.setDefaultOutput(choices_.source))) {
-            previousDefault_ = now;
-            if (rememberDefault)
-                rememberDefault(now);
-        }
-    } else if (!choices_.switchDefault) {
+    if (!choices_.switchDefault) {
         release();
+    } else if (!choices_.source.empty()) {
+        if (!previousDefault_.empty() && choices_.source != switchedTo_) {
+            // Another source was chosen: the programs have to play into it.
+            if (devices_.defaultOutput() != switchedTo_) {
+                // Somebody chose a default output meanwhile: theirs is the one to go back to.
+                previousDefault_.clear();
+                switchedTo_.clear();
+                if (rememberDefault)
+                    rememberDefault(L"");
+            } else if (choices_.source == previousDefault_) {
+                release();
+            } else if (SUCCEEDED(devices_.setDefaultOutput(choices_.source))) {
+                switchedTo_ = choices_.source;
+            }
+        }
+        if (previousDefault_.empty()) {
+            std::wstring now = devices_.defaultOutput();
+            if (!now.empty() && now != choices_.source && SUCCEEDED(devices_.setDefaultOutput(choices_.source))) {
+                previousDefault_ = now;
+                switchedTo_ = choices_.source;
+                if (rememberDefault)
+                    rememberDefault(now);
+            }
+        }
     }
     CaptureStream::Config c;
     c.source = source->id;

@@ -130,13 +130,15 @@ App::App(HINSTANCE instance, bool hidden) : instance_(instance)
         saveApp();
     }
     audio_->readDevices();
+    // In this order: the capture starts with the settings, and the output that
+    // is heard depends on the mode.
+    audio_->apply(sound_);
+    applyChoices();
     profile_ = audio_->heardOutput().first;
     if (app_.flag("profiles", false) && toUtf8(profile_) != app_.text("active_profile")) {
         profile_ = toWide(app_.text("active_profile"));
         followProfile();
     }
-    audio_->apply(sound_);
-    applyChoices();
     SetTimer(window_, kPoll, 125, nullptr);
     if (!hidden)
         show();

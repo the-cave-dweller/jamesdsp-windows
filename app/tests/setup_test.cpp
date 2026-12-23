@@ -56,6 +56,8 @@ int wmain()
     check(p.write[FX + L"5"].text[0] == A && p.write[FX + L"6"].text[0] == B, "  moves them to the new ones");
     p = roundTrip("lists", {{FX + L"13", {REG_MULTI_SZ, {A}, {}}}, {FX + L"15", {REG_MULTI_SZ, {B, C}, {}}}});
     check(p.write[FX + L"15"].text == std::vector<std::wstring>({B, C, US}), "  joins the end of the list");
+    p = roundTrip("lists, single endpoint effect", {{FX + L"13", {REG_MULTI_SZ, {A}, {}}}, {FX + L"7", sz(C)}});
+    check(p.write[FX + L"15"].text == std::vector<std::wstring>({C, US}), "  the new list keeps the effect of the maker");
     p = roundTrip("enhancements off", {{L"{1da5d803-d492-4edd-8c23-e0c0ffee7f0e},5", {REG_DWORD, {}, {1, 0, 0, 0}}}});
     check(p.write[L"{1da5d803-d492-4edd-8c23-e0c0ffee7f0e},5"].raw[0] == 0, "  turns them on");
     RegValues driver = {{FX + L"7", sz(C)}};

@@ -46,7 +46,13 @@ static void writeSettings(const std::wstring& folder, const std::string& text)
     std::filesystem::path p = std::filesystem::path(folder) / kSettingsFile, t = p;
     t += L".tmp";
     std::ofstream(t, std::ios::binary) << text;
-    MoveFileExW(t.c_str(), p.c_str(), MOVEFILE_REPLACE_EXISTING);
+    // The effect may be reading the old one at this moment; the program
+    // waits for it in the same way.
+    for (int i = 0; i < 20 && !MoveFileExW(t.c_str(), p.c_str(), MOVEFILE_REPLACE_EXISTING); i++) {
+        if (i == 19)
+            std::printf("     the settings were not replaced: error %lu\n", GetLastError());
+        Sleep(10);
+    }
 }
 
 int wmain(int argc, wchar_t** argv)

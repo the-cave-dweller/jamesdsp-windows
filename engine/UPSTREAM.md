@@ -12,6 +12,7 @@ Changes made here:
 | `jdsp/jdspController.c` | Unix headers only outside of Windows. Scratch buffers sized for devices under 44.1 kHz, where the internal block is longer than the one of the device (it wrote past the end). |
 | `jdsp/generalDSP/spectralInterpolatorFloat.c` | The last reciprocal read one element past the list. |
 | `jdsp/Effects/eel2/cpthread.c` | `pthread_detach` returns a value. |
+| `jdsp/Effects/eel2/nseel-compiler.c` | `NSEEL_set_host_functions(0)` hides the script functions that reach the disk (`ls`, `cd`, `evalFile`, `writeWavToFile`, `decodeWavFromFile`, `decodeFLACFromFile`, `base64_encodeF2F`, `base64_decodeF2F`). The audio effect uses it. |
 | `glue/JdspImpResToolbox.c` | Files read by UTF-8 path. Mono responses in minimum phase wrote before a heap block. Converted responses keep their gain (at 44.1 to 48 kHz they became 0.7 dB louder). Explicit init and free instead of library constructors. |
 | `glue/PrintfStdOutExtension.*` | Formats the messages and hands them to the host. |
 

@@ -70,8 +70,8 @@ private:
     void applyDdc(const Settings& s);
     void destroy();
     void emit(Event e) const { if (listener_) listener_(e); }
-    static void onScriptOutput(const char* text, void* self);
-    static void onLog(const char* text, void* self);
+    static void onScriptOutput(const char* text, void*);
+    static void onLog(const char* text, void*);
 
     std::string root_;
     Listener listener_;
@@ -98,6 +98,12 @@ private:
     float tail_[2] = {0, 0};
     std::vector<float> dry_;
 };
+
+// For a host that runs with more rights than the people who write its
+// settings (the audio service): from now on every engine of the process reads
+// only inside its library folder, and scripts lose the functions that reach
+// the disk. It cannot be undone.
+void confineToLibrary();
 
 // dB at the frequencies "at", computed by the code that designs the filters.
 // kind: "fir" (type 0 or 1, the interpolation), "iir" (type = order) or

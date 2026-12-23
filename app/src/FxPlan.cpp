@@ -60,8 +60,11 @@ FxPlan planFxInstall(const RegValues& values)
         plan.write[fx(Association)] = one(kAnyNode);
 
     if (has(CompositeStream) || has(CompositeMode) || has(CompositeEndpoint)) {
-        // The maker uses lists: join the end of the one of the endpoint.
+        // The maker uses lists: join the end of the one of the endpoint. A list
+        // hides the single effect of that place, so a new list starts with it.
         auto list = effects(values, CompositeEndpoint);
+        if (list.empty())
+            list = effects(values, Endpoint);
         list.push_back(us);
         plan.write[fx(CompositeEndpoint)] = many(list);
         plan.place = L"composite";
@@ -119,7 +122,12 @@ FxPlan planFxRemove(const RegValues& values, const RegValues& original, const st
             for (auto& t : now->second.text)
                 if (!sameText(t, JAMESDSP_APO_CLSID_TEXT) && !t.empty())
                     rest.push_back(t);
-            if (rest.empty())
+            // Also when all that is left is what this program copied into it.
+            const bool created = before == original.end();
+            auto single = effects(values, Endpoint);
+            const bool same = rest.size() == single.size()
+                && std::equal(rest.begin(), rest.end(), single.begin(), sameText);
+            if (rest.empty() || (created && same))
                 plan.erase.push_back(name);
             else
                 plan.write[name] = many(rest);

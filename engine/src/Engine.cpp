@@ -19,6 +19,7 @@ extern "C" {
 #include "JdspImpResToolbox.h"
 #include "PrintfStdOutExtension.h"
 #include "jdsp_header.h"
+void NSEEL_set_host_functions(int allowed);
 }
 #undef min
 #undef max
@@ -44,6 +45,17 @@ void useLibrary() // with globalLock
         JdspImpResToolboxInit();
     }
 }
+
+// The library has one output handler for the whole process and does not say
+// which engine is printing. Each thread notes the engine it is working for.
+thread_local Engine* working = nullptr;
+struct Working {
+    explicit Working(Engine* e) : before_(working) { working = e; }
+    ~Working() { working = before_; }
+    Engine* before_;
+};
+
+std::atomic<bool> confined{false};
 
 fs::path widePath(const std::string& utf8)
 {
@@ -104,30 +116,36 @@ Engine::Engine(std::string libraryRoot, Listener listener)
 {
     std::lock_guard<std::mutex> g(globalLock);
     useLibrary();
-    setPrintfStdOutHandler(&Engine::onLog, this);
-    setStdOutHandler(&Engine::onScriptOutput, this);
+    setPrintfStdOutHandler(&Engine::onLog, nullptr);
+    setStdOutHandler(&Engine::onScriptOutput, nullptr);
 }
 
 Engine::~Engine()
 {
-    destroy();
+    {
+        Working w(this);
+        destroy();
+    }
     std::lock_guard<std::mutex> g(globalLock);
-    setPrintfStdOutHandler(nullptr, nullptr);
-    setStdOutHandler(nullptr, nullptr);
     if (--globalUsers == 0) {
+        // Another engine may still be printing: only the last one leaves none.
+        setPrintfStdOutHandler(nullptr, nullptr);
+        setStdOutHandler(nullptr, nullptr);
         JamesDSPGlobalMemoryDeallocation();
         JdspImpResToolboxFree();
     }
 }
 
-void Engine::onScriptOutput(const char* text, void* self)
+void Engine::onScriptOutput(const char* text, void*)
 {
-    static_cast<Engine*>(self)->emit({EventKind::LiveprogOutput, text ? text : "", ""});
+    if (Engine* e = working)
+        e->emit({EventKind::LiveprogOutput, text ? text : "", ""});
 }
 
-void Engine::onLog(const char* text, void* self)
+void Engine::onLog(const char* text, void*)
 {
-    static_cast<Engine*>(self)->emit({EventKind::Log, text ? text : "", ""});
+    if (Engine* e = working)
+        e->emit({EventKind::Log, text ? text : "", ""});
 }
 
 void Engine::destroy()
@@ -158,6 +176,7 @@ bool Engine::rebuild(double sampleRate, unsigned blockFrames, bool force)
     if (blockFrames < 64)
         blockFrames = 64;
     std::lock_guard<std::mutex> c(control_);
+    Working w(this);
     if (!force && dsp_ && sampleRate == sampleRate_ && blockFrames == blockFrames_)
         return true;
 
@@ -185,6 +204,7 @@ bool Engine::rebuild(double sampleRate, unsigned blockFrames, bool force)
 void Engine::apply(const Settings& settings)
 {
     std::lock_guard<std::mutex> c(control_);
+    Working w(this);
     last_ = settings;
     if (dsp_)
         applyAll(settings, false);
@@ -204,6 +224,8 @@ std::string Engine::resolve(const std::string& file) const
     if (file.empty())
         return {};
     bool absolute = file[0] == '/' || file[0] == '\\' || (file.size() > 1 && file[1] == ':');
+    if (confined && (absolute || file.find("..") != std::string::npos || file.find(':') != std::string::npos))
+        return {};
     return absolute ? file : root_ + "/" + file;
 }
 
@@ -227,7 +249,7 @@ void Engine::applyAll(const Settings& s, bool force)
         ControlLock a(*this);
         if (s.flag("compander_enable", false) && bands.size() == 14) {
             CompressorSetParam(dsp_, (float)s.number("compander_timeconstant", 0.22),
-                               s.integer("compander_granularity", 2), s.integer("compander_tftransforms", 0), 0);
+                               s.integer("compander_granularity", 0), s.integer("compander_tftransforms", 0), 0);
             CompressorSetGain(dsp_, bands.data(), bands.data() + 7, 1);
             CompressorEnable(dsp_, 1);
         } else {
@@ -436,6 +458,7 @@ void Engine::process(float* samples, unsigned frames)
         return;
 
     FlushDenormals flush;
+    Working w(this);
     // A slider moves the filters in well under a millisecond; wait for that,
     // but never long enough to miss the deadline of the block.
     // An overloaded audio thread takes the lock again as soon as it leaves it,
@@ -505,6 +528,12 @@ void Engine::process(float* samples, unsigned frames)
     tail_[1] = samples[frames * 2 - 1];
     if (peak > peak_.load(std::memory_order_relaxed))
         peak_.store(peak, std::memory_order_relaxed);
+}
+
+void confineToLibrary()
+{
+    confined = true;
+    NSEEL_set_host_functions(0);
 }
 
 std::vector<float> response(const std::string& kind, int type, std::vector<double> freqs, std::vector<double> gains, std::vector<double> at)

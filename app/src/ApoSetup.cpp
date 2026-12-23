@@ -230,11 +230,23 @@ DWORD restartAudio()
             error = GetLastError();
         else
             error = waitService(s, SERVICE_STOPPED);
-        // Whatever happened, never leave the computer without sound.
-        if (!StartServiceW(s, 0, nullptr) && GetLastError() != ERROR_SERVICE_ALREADY_RUNNING)
-            error = GetLastError();
-        else if (DWORD e = waitService(s, SERVICE_RUNNING))
-            error = e;
+        // Whatever happened, never leave the computer without sound. A service
+        // that is still stopping answers "already running" and then stops, so
+        // keep asking until it runs.
+        DWORD started = ERROR_SERVICE_REQUEST_TIMEOUT;
+        for (int i = 0; i < 450 && started; i++) {
+            SERVICE_STATUS now{};
+            if (QueryServiceStatus(s, &now) && now.dwCurrentState == SERVICE_RUNNING) {
+                started = ERROR_SUCCESS;
+            } else {
+                if (now.dwCurrentState == SERVICE_STOPPED && !StartServiceW(s, 0, nullptr)
+                    && GetLastError() != ERROR_SERVICE_ALREADY_RUNNING)
+                    started = GetLastError();
+                Sleep(100);
+            }
+        }
+        if (started)
+            error = started;
         for (auto it = dependents.rbegin(); it != dependents.rend(); ++it)
             if (SC_HANDLE d = OpenServiceW(m, it->c_str(), SERVICE_START)) {
                 StartServiceW(d, 0, nullptr);
@@ -335,6 +347,88 @@ DWORD removeFrom(const std::wstring& guid)
     return e;
 }
 
+// No output uses the effect: leave Windows as it was before the first install.
+void forget()
+{
+    // Without the note of how it was, the install never got to change it.
+    RegValues ours = readValues(kOurs);
+    if (ours.count(L"protectionbefore") && asNumber(ours, L"ProtectionBefore", 0) == 0) {
+        Key a;
+        if (openWrite(kAudio, a) == ERROR_SUCCESS)
+            log(L"  %s removed: %ld", kProtection, RegDeleteValueW(a.h, kProtection));
+    }
+    RegDeleteTreeW(HKEY_LOCAL_MACHINE, kClass.c_str());
+    RegDeleteTreeW(HKEY_LOCAL_MACHINE, kApoClass.c_str());
+    RegDeleteTreeW(HKEY_LOCAL_MACHINE, kOurs.c_str());
+}
+
+void deleteDll()
+{
+    const std::wstring dll = programFolder() + L"\\JamesDspApo.dll";
+    if (!DeleteFileW(dll.c_str()) && GetLastError() != ERROR_FILE_NOT_FOUND)
+        MoveFileExW(dll.c_str(), nullptr, MOVEFILE_DELAY_UNTIL_REBOOT);
+}
+
+DWORD install(const std::wstring& guid, const std::wstring& source)
+{
+    const std::wstring path = kRender + guid + L"\\FxProperties";
+    std::wstring dll;
+    DWORD e = placeDll(source, dll);
+    log(L"  library: %lu", e);
+    if (!e)
+        e = registerDll(dll);
+    if (e)
+        return e;
+
+    // Windows only loads effects signed by Microsoft while this is not set.
+    RegValues ours = readValues(kOurs), audio = readValues(kAudio);
+    Key k, a;
+    if (LONG r = openWrite(kOurs, k))
+        return (DWORD)r;
+    LONG r = ERROR_SUCCESS;
+    if (!ours.count(L"protectionbefore"))
+        r = writeValue(k.h, L"ProtectionBefore", number(asNumber(audio, kProtection, 0)));
+    writeValue(k.h, L"Version", text(TEXT(JDSP_VERSION)));
+    if (r == ERROR_SUCCESS)
+        r = openWrite(kAudio, a);
+    if (r == ERROR_SUCCESS)
+        r = writeValue(a.h, kProtection, number(1));
+    log(L"  %s = 1: %ld", kProtection, r);
+    if (r)
+        return (DWORD)r;
+
+    RegValues values = readValues(path);
+    FxPlan plan = planFxInstall(values);
+    // The first copy is the good one: later installs must not overwrite it.
+    if (!plan.write.empty() && !fxContainsUs(values)) {
+        RegDeleteTreeW(HKEY_LOCAL_MACHINE, (kBackup + guid).c_str());
+        {
+            Key original, touched, info;
+            r = openWrite(kBackup + guid, info);
+            if (!r) r = openWrite(kBackup + guid + L"\\Original", original);
+            if (!r) r = openWrite(kBackup + guid + L"\\Touched", touched);
+            if (!r) r = writeValue(info.h, L"ReplacesVendor", number(plan.replacesVendor));
+            for (auto& w : plan.write) {
+                if (!r) r = writeValue(touched.h, w.first, text(L"1"));
+                auto before = values.find(w.first);
+                if (!r && before != values.end())
+                    r = writeValue(original.h, w.first, before->second);
+            }
+        }
+        log(L"  copy of the previous values: %ld", r);
+        if (r) {
+            RegDeleteTreeW(HKEY_LOCAL_MACHINE, (kBackup + guid).c_str()); // half a copy restores nothing
+            return (DWORD)r;
+        }
+    }
+    e = applyPlan(path, plan);
+    if (e) {
+        removeFrom(guid);
+        return e;
+    }
+    return restartAudio();
+}
+
 } // namespace
 
 // Not in ProgramData: anybody can create files there, and this one is written
@@ -400,55 +494,15 @@ DWORD apoInstall(const std::wstring& guid, const std::wstring& source)
     CreateDirectoryW(programFolder().c_str(), nullptr);
     log(L"install in %s", guid.c_str());
 
-    std::wstring dll;
-    DWORD e = placeDll(source, dll);
-    log(L"  library: %lu", e);
-    if (!e)
-        e = registerDll(dll);
-    if (e)
-        return e;
-
-    // Windows only loads effects signed by Microsoft while this is not set.
-    RegValues ours = readValues(kOurs), audio = readValues(kAudio);
-    Key k, a;
-    if (LONG r = openWrite(kOurs, k))
-        return (DWORD)r;
-    if (!ours.count(L"protectionbefore"))
-        writeValue(k.h, L"ProtectionBefore", number(asNumber(audio, kProtection, 0)));
-    writeValue(k.h, L"Version", text(TEXT(JDSP_VERSION)));
-    LONG r = openWrite(kAudio, a);
-    if (r == ERROR_SUCCESS)
-        r = writeValue(a.h, kProtection, number(1));
-    log(L"  %s = 1: %ld", kProtection, r);
-    if (r)
-        return (DWORD)r;
-
-    RegValues values = readValues(path);
-    FxPlan plan = planFxInstall(values);
-    // The first copy is the good one: later installs must not overwrite it.
-    if (!plan.write.empty() && !fxContainsUs(values)) {
-        RegDeleteTreeW(HKEY_LOCAL_MACHINE, (kBackup + guid).c_str());
-        Key original, touched, info;
-        r = openWrite(kBackup + guid, info);
-        if (!r) r = openWrite(kBackup + guid + L"\\Original", original);
-        if (!r) r = openWrite(kBackup + guid + L"\\Touched", touched);
-        if (!r) r = writeValue(info.h, L"ReplacesVendor", number(plan.replacesVendor));
-        for (auto& w : plan.write) {
-            if (!r) r = writeValue(touched.h, w.first, text(L"1"));
-            auto before = values.find(w.first);
-            if (!r && before != values.end())
-                r = writeValue(original.h, w.first, before->second);
-        }
-        log(L"  copy of the previous values: %ld", r);
-        if (r)
-            return (DWORD)r;
+    DWORD e = install(guid, source);
+    // It failed before any output got the effect: the protection of Windows
+    // and the registered library must not stay changed for nothing.
+    if (e && backedUp().empty() && !fxContainsUs(readValues(path))) {
+        log(L"  failed (%lu) with no output using the effect: undone", e);
+        forget();
+        deleteDll();
     }
-    e = applyPlan(path, plan);
-    if (e) {
-        removeFrom(guid);
-        return e;
-    }
-    return restartAudio();
+    return e;
 }
 
 DWORD apoRemove(const std::wstring& guid)
@@ -464,21 +518,12 @@ DWORD apoRemove(const std::wstring& guid)
     if (error)
         return error;
     if (backedUp().empty()) {
-        // It was the last output: leave Windows as it was.
-        if (asNumber(readValues(kOurs), L"ProtectionBefore", 0) == 0) {
-            Key a;
-            if (openWrite(kAudio, a) == ERROR_SUCCESS)
-                log(L"  %s removed: %ld", kProtection, RegDeleteValueW(a.h, kProtection));
-        }
-        RegDeleteTreeW(HKEY_LOCAL_MACHINE, kClass.c_str());
-        RegDeleteTreeW(HKEY_LOCAL_MACHINE, kApoClass.c_str());
-        RegDeleteTreeW(HKEY_LOCAL_MACHINE, kOurs.c_str());
+        // It was the last output.
+        forget();
     }
     error = restartAudio();
     if (backedUp().empty()) {
-        const std::wstring dll = programFolder() + L"\\JamesDspApo.dll";
-        if (!DeleteFileW(dll.c_str()))
-            MoveFileExW(dll.c_str(), nullptr, MOVEFILE_DELAY_UNTIL_REBOOT);
+        deleteDll();
         if (!error) { // nothing to explain: leave no trace
             DeleteFileW(apoLogPath().c_str());
             RemoveDirectoryW(programFolder().c_str());

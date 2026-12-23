@@ -186,7 +186,7 @@ export function dialog({ title, body, buttons = [], wide = false, onclose, label
       title && h('h2', {}, title), inside,
       buttons.length > 0 && h('div', { class: 'buttons' }, buttons.map(([text, value, style]) => h('button', {
         class: `text-button ${style || ''}`,
-        onclick: async () => { const v = typeof value === 'function' ? await value() : value; if (v !== false) entry.close(v ?? true); },
+        onclick: async () => { const v = typeof value === 'function' ? await value() : value; if (v !== false) entry.close(v === undefined ? true : v); },
       }, text))));
     const scrim = h('div', { class: 'scrim', onpointerdown: (e) => { if (e.target === scrim) entry.close(); } }, box);
     const entry = layer(scrim, (v) => { onclose?.(v); done(v); });

@@ -370,6 +370,8 @@ private:
     {
         if (discovery_)
             return;
+        // Any user can write the settings and scripts that run here as a service.
+        jdsp::confineToLibrary();
         LARGE_INTEGER f;
         QueryPerformanceFrequency(&f);
         ticksPerSecond_ = (double)f.QuadPart;

@@ -60,7 +60,9 @@ private:
     bool powered_ = true;
     std::unique_ptr<CaptureStream> capture_;
     CaptureStream::Status captureStatus_;
-    std::wstring previousDefault_; // while the captured output is the default
+    // While this program made the captured output the default one: what was
+    // the default before, and what it was changed to.
+    std::wstring previousDefault_, switchedTo_;
     Json state_;
     std::string lastState_;
 

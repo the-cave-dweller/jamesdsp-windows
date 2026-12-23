@@ -386,13 +386,81 @@ static void testStress()
     }
 }
 
+// Two engines in one process, as the audio service has with two outputs.
+static void testEngines()
+{
+    fs::path script = fs::temp_directory_path() / "jdsp_print.eel";
+    auto write = [&](const char* word) {
+        std::ofstream(script) << "@init\nprintf(\"" << word << "\\n\");\n@sample\nspl0 = spl0;\n";
+    };
+    write("first");
+    Settings s = settings({{"liveprog_enable", "true"}});
+    s.set("liveprog_file", script.u8string());
+    int a = 0, b = 0;
+    auto count = [](int& n) {
+        return [&n](const Event& e) { n += e.kind == EventKind::LiveprogOutput; };
+    };
+    std::vector<float> block(960, 0.0f);
+    {
+        Engine first(assets, count(a));
+        first.configure(48000, 480);
+        {
+            Engine second(assets, count(b));
+            second.configure(48000, 480);
+            first.apply(s);
+            first.process(block.data(), 480);
+            check(a > 0 && b == 0, "script output reaches its own engine", a, "> 0, none in the other");
+        }
+        a = 0;
+        write("second time");
+        first.apply(s);
+        first.process(block.data(), 480);
+        check(a > 0, "and still does after the other engine closed", a, "> 0");
+    }
+    fs::remove(script);
+}
+
+// Last group: it cannot be undone.
+static void testConfined()
+{
+    fs::path root = fs::temp_directory_path() / "jdsp_confined";
+    fs::create_directories(root / "Liveprog");
+    std::ofstream(root / "Liveprog" / "disk.eel") << "@init\nx = 0;\n@sample\nx ? ls(0);\nspl0 = spl0;\n";
+    const std::string wav = fs::absolute(fs::path(assets) / "Convolver" / "Church.wav").u8string();
+    auto result = [&](bool script) {
+        Settings s = script ? settings({{"liveprog_enable", "true"}, {"liveprog_file", "Liveprog/disk.eel"}})
+                            : settings({{"convolver_enable", "true"}});
+        if (!script)
+            s.set("convolver_file", wav);
+        int good = 0;
+        Engine e(root.u8string(), [&](const Event& v) {
+            if (v.kind == EventKind::LiveprogResult)
+                good = v.code > 0;
+            if (v.kind == EventKind::ConvolverInfo)
+                good = 1;
+        });
+        e.configure(48000, 480);
+        e.apply(s);
+        return good;
+    };
+    int script = result(true), file = result(false);
+    check(script == 1 && file == 1, "before: disk functions and outside files work", script + file, "2");
+    confineToLibrary();
+    script = result(true);
+    file = result(false);
+    check(script == 0, "confined: a script cannot use disk functions", script, "0");
+    check(file == 0, "confined: files outside of the library are refused", file, "0");
+    fs::remove_all(root);
+}
+
 // engine_test [assets] [group...]; without groups, all of them.
 int main(int argc, char** argv)
 {
     assets = argc > 1 ? argv[1] : "assets";
     const std::pair<const char*, void (*)()> groups[] = {
         {"core", testCore}, {"equalizers", testEqualizers}, {"effects", testEffects}, {"files", testFiles},
-        {"liveprog", testLiveprog}, {"rates", testRates}, {"stress", testStress}};
+        {"liveprog", testLiveprog}, {"rates", testRates}, {"stress", testStress},
+        {"engines", testEngines}, {"confined", testConfined}};
     for (auto& group : groups) {
         bool wanted = argc <= 2;
         for (int i = 2; i < argc; i++)
