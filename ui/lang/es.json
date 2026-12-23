@@ -339,6 +339,7 @@
 "win_excluded_apo": "En el modo integrado el efecto se aplica a una salida completa. Para dejar fuera un programa, envíalo a una salida que no tenga el efecto: Windows permite elegir la salida de cada programa.",
 "win_excluded_capture": "En el modo de captura solo se procesa lo que suena en la salida capturada. Para dejar fuera un programa, elige para él otra salida en Windows, por ejemplo la que escuchas.",
 "win_failed": "No se pudo hacer",
+"win_file_missing": "No se encuentra el archivo «%s». Su efecto queda apagado hasta que elijas otro.",
 "win_filters_skipped": "Filtros de un tipo no compatible: %d",
 "win_imported": "Archivos añadidos: %d",
 "win_language": "Idioma",

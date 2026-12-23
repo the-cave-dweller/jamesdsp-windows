@@ -64,7 +64,9 @@ function welcome() {
 }
 
 const ERRORS = { convolverError: 'message_irs_corrupt', ddcError: 'message_vdc_corrupt' };
+const missing = new Map(); // file: when it was said; every new stream says it again
 on('engine', (e) => {
+  if (e.kind === 'fileMissing' && !(Date.now() - missing.get(e.file) < 600000)) { missing.set(e.file, Date.now()); toast(t('win_file_missing', stem(e.file))); }
   if (e.kind === 'convolverError') toast(t(e.text === 'params' ? 'message_convolver_advimp_invalid' : ERRORS.convolverError));
   if (e.kind === 'ddcError') toast(t(ERRORS.ddcError));
   if (e.kind === 'liveprogResult' && e.code <= 0 && !document.querySelector('.editor')) toast(`${t('message_liveprog_compile_fail')}${e.text ? `\n${stem(e.file)}: ${e.text}` : ''}`);

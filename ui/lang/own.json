@@ -140,7 +140,8 @@
   "win_volume_mixer": "Open the volume mixer",
   "win_volume_mixer_text": "Windows settings: output of each program",
   "win_processing": "Process the sound",
-  "win_view_failed": "The window could not be opened. JamesDSP needs Microsoft Edge WebView2 Runtime, which comes with Windows 11. The sound keeps being processed."
+  "win_view_failed": "The window could not be opened. JamesDSP needs Microsoft Edge WebView2 Runtime, which comes with Windows 11. The sound keeps being processed.",
+  "win_file_missing": "The file “%s” was not found. Its effect stays off until you choose another one."
  },
  "es": {
   "win_app_name": "JamesDSP para Windows",
@@ -379,6 +380,7 @@
   "eq_preset_vocal": "Realce de voz",
   "eq_preset_beats": "Beats",
   "win_processing": "Procesar el sonido",
-  "win_view_failed": "No se pudo abrir la ventana. JamesDSP necesita Microsoft Edge WebView2 Runtime, que viene con Windows 11. El sonido se sigue procesando."
+  "win_view_failed": "No se pudo abrir la ventana. JamesDSP necesita Microsoft Edge WebView2 Runtime, que viene con Windows 11. El sonido se sigue procesando.",
+  "win_file_missing": "No se encuentra el archivo «%s». Su efecto queda apagado hasta que elijas otro."
  }
 }

@@ -71,6 +71,7 @@ const char* eventName(jdsp::EventKind k)
     case jdsp::EventKind::ConvolverInfo: return "convolverInfo";
     case jdsp::EventKind::ConvolverError: return "convolverError";
     case jdsp::EventKind::DdcError: return "ddcError";
+    case jdsp::EventKind::FileMissing: return "fileMissing";
     default: return "log";
     }
 }

@@ -221,6 +221,15 @@ static void testEffects()
 static void testFiles()
 {
     double g = 0;
+    // A file that is not there: the effect stays off and says so once.
+    for (std::string kind : {"convolver", "ddc", "liveprog"}) {
+        Settings s = settings({});
+        s.set(kind + "_enable", "true");
+        s.set(kind + "_file", "nowhere/none");
+        auto r = run(s, tone(1000, 1, 0.05));
+        bool ok = r.events.size() == 1 && r.events[0].kind == EventKind::FileMissing && r.events[0].file == "nowhere/none";
+        check(ok && std::fabs(gainAt(r.out, 1000, 0.05)) < 0.01, (kind + ", missing file").c_str(), (double)r.events.size(), "1 message");
+    }
     // Files of the library.
     for (auto& f : fs::directory_iterator(assets + "/DDC")) {
         std::string file = "DDC/" + f.path().filename().string();

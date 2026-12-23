@@ -25,6 +25,7 @@ enum class EventKind {
     ConvolverInfo,  // code = channels, value = frames
     ConvolverError, // text = "file", "empty", "params"
     DdcError,
+    FileMissing,    // file; its effect stays off
 };
 
 struct Event {

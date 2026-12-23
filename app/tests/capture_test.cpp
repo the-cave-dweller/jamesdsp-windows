@@ -2,6 +2,7 @@
 // are virtual. A tone is played on the first one and recorded from the second.
 // usage: capture_test SOURCE_NAME OUTPUT_NAME [assets]     (part of the name)
 //        capture_test list
+//        capture_test listen OUTPUT_NAME SECONDS   what an output is playing
 #include "CaptureStream.h"
 #include <audioclient.h>
 #include <endpointvolume.h>
@@ -115,6 +116,11 @@ int wmain(int argc, wchar_t** argv)
     }
     if (argc < 3)
         return 0;
+    if (!wcscmp(argv[1], L"listen") && !output.empty() && argc > 3) {
+        Heard h = listen(devices.open(output), _wtof(argv[3]));
+        std::printf("peak %.5f, blocks that differ %.0f\n", h.peak, h.gaps);
+        return 0;
+    }
     if (source.empty() || output.empty())
         return 2;
     std::wstring before = devices.defaultOutput();

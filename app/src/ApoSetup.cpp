@@ -479,6 +479,10 @@ DWORD apoRemove(const std::wstring& guid)
         const std::wstring dll = programFolder() + L"\\JamesDspApo.dll";
         if (!DeleteFileW(dll.c_str()))
             MoveFileExW(dll.c_str(), nullptr, MOVEFILE_DELAY_UNTIL_REBOOT);
+        if (!error) { // nothing to explain: leave no trace
+            DeleteFileW(apoLogPath().c_str());
+            RemoveDirectoryW(programFolder().c_str());
+        }
     }
     return error;
 }

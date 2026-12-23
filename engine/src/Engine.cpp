@@ -329,7 +329,9 @@ void Engine::applyAll(const Settings& s, bool force)
 void Engine::applyDdc(const Settings& s)
 {
     std::string text;
-    bool on = s.flag("ddc_enable", false) && readFile(resolve(s.text("ddc_file")), text) && !text.empty();
+    const std::string file = s.text("ddc_file");
+    const bool wanted = s.flag("ddc_enable", false) && !file.empty();
+    const bool on = wanted && readFile(resolve(file), text) && !text.empty();
     bool failed = false;
     {
         ControlLock a(*this);
@@ -342,7 +344,9 @@ void Engine::applyDdc(const Settings& s)
         }
     }
     if (failed)
-        emit({EventKind::DdcError, "", ""});
+        emit({EventKind::DdcError, "", file});
+    if (wanted && !on)
+        emit({EventKind::FileMissing, "", file});
 }
 
 void Engine::applyLiveprog(const Settings& s)
@@ -352,6 +356,8 @@ void Engine::applyLiveprog(const Settings& s)
     if (!on) {
         ControlLock a(*this);
         LiveProgDisable(dsp_);
+        if (s.flag("liveprog_enable", false) && !file.empty())
+            emit({EventKind::FileMissing, "", file});
         return;
     }
     int result = 0;
@@ -381,6 +387,8 @@ void Engine::applyConvolver(const Settings& s)
     if (!s.flag("convolver_enable", false) || file.empty() || !fs::is_regular_file(widePath(path), ec)) {
         ControlLock a(*this);
         Convolver1DDisable(dsp_);
+        if (s.flag("convolver_enable", false) && !file.empty())
+            emit({EventKind::FileMissing, "", file});
         return;
     }
 

@@ -351,6 +351,7 @@
 "win_excluded_apo": "In integrated mode the effect applies to a whole output. To leave a program out, send it to an output where the effect is not installed: Windows lets you choose the output of each program.",
 "win_excluded_capture": "In capture mode only what plays on the captured output is processed. To leave a program out, choose a different output for it in Windows, for example the one you listen to.",
 "win_failed": "It could not be done",
+"win_file_missing": "The file “%s” was not found. Its effect stays off until you choose another one.",
 "win_filters_skipped": "Filters of an unsupported type: %d",
 "win_imported": "Files added: %d",
 "win_language": "Language",
