@@ -30,9 +30,9 @@ Microsoft, porque este no tiene esa firma. El programa lo avisa antes de hacerlo
 
 Windows 11 de 64 bits, Intel o AMD. También debería funcionar en Windows 10 (2004 o posterior), sin probar todavía.
 
-1. Descarga `JamesDSP-*-windows-x64.zip` de la [última versión](https://github.com/the-cave-dweller/jamesdsp-windows/releases/latest) y descomprímelo.
-2. Abre `install.cmd`. Copia el programa para tu usuario y lo agrega al menú Inicio, sin permiso de administrador.
-   También puedes abrir `JamesDSP.exe` desde la carpeta sin instalar nada.
+1. Descarga `JamesDSP-*-windows-x64-setup.exe` de la [última versión](https://github.com/the-cave-dweller/jamesdsp-windows/releases/latest).
+2. Ábrelo. Instala el programa para tu usuario y lo agrega al menú Inicio, sin permiso de administrador.
+   Sin instalar: descarga `JamesDSP-*-windows-x64.zip`, descomprímelo y abre `JamesDSP.exe` desde la carpeta.
 3. Elige un modo en la primera pantalla.
 
 Los archivos no están firmados, así que SmartScreen puede pedir confirmación. Para quitarlo: **Configuración › Aplicaciones › JamesDSP ›

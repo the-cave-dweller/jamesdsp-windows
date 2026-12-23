@@ -30,9 +30,9 @@ Programs that take an output in exclusive mode are not processed.
 
 Windows 11, 64 bits, Intel or AMD. It should also work on Windows 10 (2004 or later), not tested yet.
 
-1. Download `JamesDSP-*-windows-x64.zip` from the [latest release](https://github.com/the-cave-dweller/jamesdsp-windows/releases/latest) and unzip it.
-2. Open `install.cmd`. It copies the program for your user and adds it to the Start menu, without administrator permission.
-   You can also run `JamesDSP.exe` from the folder without installing.
+1. Download `JamesDSP-*-windows-x64-setup.exe` from the [latest release](https://github.com/the-cave-dweller/jamesdsp-windows/releases/latest).
+2. Open it. It installs the program for your user and adds it to the Start menu, without administrator permission.
+   Without installing: download `JamesDSP-*-windows-x64.zip`, unzip it and run `JamesDSP.exe` from the folder.
 3. Choose a mode in the first screen.
 
 The files are not signed, so SmartScreen may ask for confirmation. To remove it: **Settings › Apps › JamesDSP › Uninstall**, which also
