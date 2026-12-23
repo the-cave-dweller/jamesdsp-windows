@@ -19,7 +19,7 @@ interface of the mobile app by Tim Schneeberger (ThePBone),
 | --- | --- | --- |
 | How | An effect inside the Windows audio engine | Records one output, processes it and plays it on another |
 | Administrator | Once, to install the effect | Never |
-| Delay | None that you can notice | About 40 ms |
+| Delay | Adds no buffer of its own (not measured yet) | About 40 ms |
 | Needs | Nothing else | Two outputs, for example a virtual cable and your headphones |
 
 Integrated mode turns off **protected audio**, the part of Windows that only lets the audio engine load effects signed by Microsoft,
@@ -28,9 +28,9 @@ Programs that take an output in exclusive mode are not processed.
 
 ## Install
 
-Windows 10 (2004 or later) or 11, 64 bits, Intel or AMD.
+Windows 11, 64 bits, Intel or AMD. It should also work on Windows 10 (2004 or later), not tested yet.
 
-1. Unzip `JamesDSP-*-windows-x64.zip`.
+1. Download `JamesDSP-*-windows-x64.zip` from the [latest release](https://github.com/the-cave-dweller/jamesdsp-windows/releases/latest) and unzip it.
 2. Open `install.cmd`. It copies the program for your user and adds it to the Start menu, without administrator permission.
    You can also run `JamesDSP.exe` from the folder without installing.
 3. Choose a mode in the first screen.

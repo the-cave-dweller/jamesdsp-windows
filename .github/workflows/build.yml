@@ -39,4 +39,7 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create $env:GITHUB_REF_NAME (Get-Item JamesDSP-*.zip*) --title "JamesDSP for Windows $env:GITHUB_REF_NAME" --generate-notes
+        run: |
+          $version = (Get-Content VERSION).Trim()
+          if ("v$version" -ne $env:GITHUB_REF_NAME) { throw "The tag does not match VERSION ($version)" }
+          gh release create $env:GITHUB_REF_NAME (Get-Item JamesDSP-*.zip*) --verify-tag --title "JamesDSP for Windows $version" --notes-file "docs/releases/$version.md"

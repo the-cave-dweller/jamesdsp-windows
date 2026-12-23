@@ -19,7 +19,7 @@ preajustes y las copias de seguridad sirven en el teléfono y en la PC.
 | --- | --- | --- |
 | Cómo | Un efecto dentro del motor de audio de Windows | Graba una salida, la procesa y la reproduce en otra |
 | Administrador | Una vez, para instalar el efecto | Nunca |
-| Retraso | Ninguno que se note | Unos 40 ms |
+| Retraso | No añade ningún búfer propio (sin medir todavía) | Unos 40 ms |
 | Necesita | Nada más | Dos salidas, por ejemplo un cable virtual y tus auriculares |
 
 El modo integrado desactiva el **audio protegido**, la parte de Windows que solo deja al motor de audio cargar efectos firmados por
@@ -28,9 +28,9 @@ Microsoft, porque este no tiene esa firma. El programa lo avisa antes de hacerlo
 
 ## Instalar
 
-Windows 10 (2004 o posterior) u 11, de 64 bits, Intel o AMD.
+Windows 11 de 64 bits, Intel o AMD. También debería funcionar en Windows 10 (2004 o posterior), sin probar todavía.
 
-1. Descomprime `JamesDSP-*-windows-x64.zip`.
+1. Descarga `JamesDSP-*-windows-x64.zip` de la [última versión](https://github.com/the-cave-dweller/jamesdsp-windows/releases/latest) y descomprímelo.
 2. Abre `install.cmd`. Copia el programa para tu usuario y lo agrega al menú Inicio, sin permiso de administrador.
    También puedes abrir `JamesDSP.exe` desde la carpeta sin instalar nada.
 3. Elige un modo en la primera pantalla.
