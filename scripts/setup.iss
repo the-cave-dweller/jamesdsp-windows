@@ -119,6 +119,8 @@ begin
     Result := CustomMessage('StillOpen');
 end;
 
+// Errors use SuppressibleMsgBox: a silent uninstall must not wait for somebody
+// to answer a message that nobody sees.
 // The effect lives in the audio service: it has to leave the outputs before
 // the program that knows how to take it out is deleted.
 function InitializeUninstall(): Boolean;
@@ -128,7 +130,7 @@ begin
   Result := True;
   if not QuitProgram() then
   begin
-    MsgBox(CustomMessage('StillOpen'), mbError, MB_OK);
+    SuppressibleMsgBox(CustomMessage('StillOpen'), mbError, MB_OK, IDOK);
     Result := False;
     Exit;
   end;
@@ -140,7 +142,7 @@ begin
     if not ShellExec('runas', ExpandConstant('{app}\JamesDSP.exe'), '--apo-remove all', '', SW_HIDE, ewWaitUntilTerminated, Code)
        or (Code <> 0) then
     begin
-      MsgBox(FmtMessage(CustomMessage('EffectNotRemoved'), [IntToStr(Code)]), mbError, MB_OK);
+      SuppressibleMsgBox(FmtMessage(CustomMessage('EffectNotRemoved'), [IntToStr(Code)]), mbError, MB_OK, IDOK);
       Result := False;
     end;
   end;
