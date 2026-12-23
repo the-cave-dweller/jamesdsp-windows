@@ -1,0 +1,42 @@
+name: build
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        shell: cmd
+        run: |
+          for /f "usebackq delims=" %%i in (`"C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvars64.bat"
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release || exit /b 1
+          cmake --build build || exit /b 1
+      - name: Test
+        shell: cmd
+        run: |
+          build\engine\engine_test.exe assets || exit /b 1
+          build\engine\drift_test.exe || exit /b 1
+          build\apo\apo_test.exe build\apo\JamesDspApo.dll assets || exit /b 1
+          build\app\setup_test.exe || exit /b 1
+      - name: Package
+        shell: pwsh
+        run: |
+          $zip = "JamesDSP-$((Get-Content VERSION).Trim())-windows-x64.zip"
+          Compress-Archive build/dist/JamesDSP $zip
+          "$((Get-FileHash $zip).Hash.ToLower())  $zip" | Set-Content -NoNewline "$zip.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: JamesDSP-windows-x64
+          path: JamesDSP-*.zip*
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME (Get-Item JamesDSP-*.zip*) --title "JamesDSP for Windows $env:GITHUB_REF_NAME" --generate-notes

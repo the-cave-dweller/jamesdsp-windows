@@ -261,12 +261,12 @@ export function openPage(title, body, { actions = [], ask, fab, onclose, fill } 
   const back = h('button', { class: 'icon-button', title: t('win_back'), 'aria-label': t('win_back'), onclick: () => entry.ask() }, icon('arrow_back'));
   const bar = h('header', { class: 'topbar' }, h('div', { class: 'start' }, back), heading, h('div', { class: 'end' }, actions));
   const content = fill ? body : h('div', { class: 'content' }, body);
-  const node = h('section', { class: 'frame page' }, bar, content, fab);
+  const node = h('section', { class: 'frame page', tabindex: '-1' }, bar, content, fab);
   const entry = layer(node, onclose);
   entry.ask = async () => { if (!ask || (await ask()) !== false) entry.close(); };
   if (!fill) lift(content, bar);
   document.getElementById('pages').append(node);
-  back.focus({ preventScroll: true });
+  node.focus({ preventScroll: true });
   return { close: entry.close, node, setTitle: (s) => { heading.textContent = s; } };
 }
 
