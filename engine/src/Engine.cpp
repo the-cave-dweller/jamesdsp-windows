@@ -37,6 +37,14 @@ const char* const kDefaultCompander = "95;200;400;800;1600;3400;7500;0;0;0;0;0;0
 std::mutex globalLock;
 int globalUsers = 0;
 
+void useLibrary() // with globalLock
+{
+    if (globalUsers++ == 0) {
+        JamesDSPGlobalMemoryAllocation();
+        JdspImpResToolboxInit();
+    }
+}
+
 fs::path widePath(const std::string& utf8)
 {
 #ifdef _WIN32
@@ -95,10 +103,7 @@ Engine::Engine(std::string libraryRoot, Listener listener)
     : root_(std::move(libraryRoot)), listener_(std::move(listener))
 {
     std::lock_guard<std::mutex> g(globalLock);
-    if (globalUsers++ == 0) {
-        JamesDSPGlobalMemoryAllocation();
-        JdspImpResToolboxInit();
-    }
+    useLibrary();
     setPrintfStdOutHandler(&Engine::onLog, this);
     setStdOutHandler(&Engine::onScriptOutput, this);
 }
@@ -492,6 +497,29 @@ void Engine::process(float* samples, unsigned frames)
     tail_[1] = samples[frames * 2 - 1];
     if (peak > peak_.load(std::memory_order_relaxed))
         peak_.store(peak, std::memory_order_relaxed);
+}
+
+std::vector<float> response(const std::string& kind, int type, std::vector<double> freqs, std::vector<double> gains, std::vector<double> at)
+{
+    const bool iir = kind == "iir", compander = kind == "comp";
+    const size_t bands = compander ? 7 : 15;
+    if (freqs.size() != bands || gains.size() != bands || at.empty() || at.size() > 4096 || (iir && (type < 4 || type > 12 || type % 2)))
+        return {};
+    std::vector<float> r(at.size());
+    const int n = (int)at.size();
+    std::lock_guard<std::mutex> g(globalLock); // the interpolators are shared
+    static const bool kept = (useLibrary(), true);
+    (void)kept;
+    if (compander) {
+        ComputeCompResponse((int)bands, freqs.data(), gains.data(), n, at.data(), r.data());
+    } else if (iir) {
+        std::vector<double> re(at.size()), im(at.size());
+        ComputeIIREqualizerCplx(48000, type, freqs.data(), gains.data(), n, at.data(), re.data(), im.data());
+        ComputeIIREqualizerResponse(n, re.data(), im.data(), r.data());
+    } else {
+        ComputeEqResponse(freqs.data(), gains.data(), type != 0, n, at.data(), r.data());
+    }
+    return r;
 }
 
 } // namespace jdsp

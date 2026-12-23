@@ -302,7 +302,7 @@ HRESULT CaptureStream::run()
             if (peak > 1e-6f)
                 quietSince = now;
         }
-        if (seconds() - quietSince > 3) {
+        if (config_.suspend && seconds() - quietSince > 3) {
             out->Stop();
             playing = false;
             ResetEvent(sound_); // it was left set by the sound that just ended

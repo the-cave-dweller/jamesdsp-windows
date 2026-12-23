@@ -98,4 +98,9 @@ private:
     std::vector<float> dry_;
 };
 
+// dB at the frequencies "at", computed by the code that designs the filters.
+// kind: "fir" (type 0 or 1, the interpolation), "iir" (type = order) or
+// "comp". 15 bands, 7 for "comp". Empty on bad input.
+std::vector<float> response(const std::string& kind, int type, std::vector<double> freqs, std::vector<double> gains, std::vector<double> at);
+
 } // namespace jdsp

@@ -15,9 +15,10 @@ public:
     struct Config {
         std::wstring source, output; // endpoint ids
         double extraDelay = 0.02;    // seconds over what the devices need
+        bool suspend = true;         // let the output sleep while nothing sounds
         bool operator==(const Config& o) const
         {
-            return source == o.source && output == o.output && extraDelay == o.extraDelay;
+            return source == o.source && output == o.output && extraDelay == o.extraDelay && suspend == o.suspend;
         }
     };
     enum class State { Stopped, Starting, Running, Idle, Failed };

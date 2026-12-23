@@ -337,7 +337,15 @@ DWORD removeFrom(const std::wstring& guid)
 
 } // namespace
 
-std::wstring apoLogPath() { return dataFolder() + L"\\setup.log"; }
+// Not in ProgramData: anybody can create files there, and this one is written
+// by an administrator.
+std::wstring apoLogPath() { return programFolder() + L"\\setup.log"; }
+
+bool apoOutdated(const std::wstring& dllSource)
+{
+    std::string a, b;
+    return readFile(dllSource, a) && readFile(programFolder() + L"\\JamesDspApo.dll", b) && a != b;
+}
 
 ApoState apoState(const std::vector<std::wstring>& guids)
 {
@@ -389,6 +397,7 @@ DWORD apoInstall(const std::wstring& guid, const std::wstring& source)
     Key endpoint;
     if (openRead(kRender + guid, endpoint) != ERROR_SUCCESS)
         return ERROR_NOT_FOUND;
+    CreateDirectoryW(programFolder().c_str(), nullptr);
     log(L"install in %s", guid.c_str());
 
     std::wstring dll;

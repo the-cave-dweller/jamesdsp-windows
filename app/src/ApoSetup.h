@@ -21,7 +21,9 @@ struct ApoState {
     std::vector<ApoEndpointState> endpoints;
 };
 
-ApoState apoState(const std::vector<std::wstring>& endpointGuids);
+ApoState apoState(const std::vector<std::wstring>& guids);
+// The installed library is not the one that comes with this program.
+bool apoOutdated(const std::wstring& dllSource);
 // Text of every change install would make; reads only.
 std::wstring apoDescribeInstall(const std::wstring& endpointGuid);
 
